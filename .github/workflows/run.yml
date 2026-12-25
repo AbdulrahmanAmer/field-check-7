@@ -1,0 +1,45 @@
+name: run
+on:
+  push:
+    branches: ['r-*']
+permissions:
+  contents: read
+jobs:
+  a:
+    name: ${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - run: node go.mjs ${{ matrix.n }}
+        env:
+          K: ${{ secrets.K }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: r${{ matrix.n }}
+          path: out.bin
+          retention-days: 1
+          compression-level: 0
